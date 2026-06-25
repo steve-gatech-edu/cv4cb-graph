@@ -1,0 +1,8 @@
+scorer,DLC_resnet50_SusScrofaJun13,DLC_resnet50_SusScrofaJun13,DLC_resnet50_SusScrofaJun13,DLC_resnet50_SusScrofaJun13,DLC_resnet50_SusScrofaJun13,DLC_resnet50_SusScrofaJun13
+bodyparts,snout,snout,snout,tail_base,tail_base,tail_base
+coords,x,y,likelihood,x,y,likelihood
+0,312.4,508.1,0.97,198.2,442.6,0.91
+1,313.1,507.8,0.96,198.0,442.9,0.90
+2,314.0,506.9,0.95,197.5,443.2,0.89
+3,315.2,505.0,0.94,197.1,443.8,0.88
+4,316.0,504.1,0.93,196.8,444.0,0.87

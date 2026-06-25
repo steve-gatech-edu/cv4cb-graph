@@ -1,0 +1,59 @@
+# =============================================================================
+# Epigraph — Development Dependencies
+#
+# Install with:
+#   pip install -r requirements-dev.txt --break-system-packages
+#
+# Includes everything in requirements.txt plus testing, linting, formatting,
+# and local development tooling. Not installed in production container images.
+# =============================================================================
+
+-r requirements.txt
+
+
+# -----------------------------------------------------------------------------
+# Testing
+# -----------------------------------------------------------------------------
+pytest==8.3.4
+pytest-asyncio==0.25.0
+pytest-cov==6.0.0
+pytest-mock==3.14.0
+
+# HTTP test client for FastAPI route testing
+httpx==0.28.1
+
+# In-memory / mocked Neo4j testing utilities
+# (neo4j driver itself is already in requirements.txt; this adds test doubles)
+testcontainers[neo4j]==4.9.0
+
+
+# -----------------------------------------------------------------------------
+# Linting and Formatting
+# -----------------------------------------------------------------------------
+ruff==0.8.4
+black==24.10.0
+mypy==1.13.0
+
+# Type stubs for libraries without inline type hints
+types-requests==2.32.0.20241016
+
+
+# -----------------------------------------------------------------------------
+# Local development utilities
+# -----------------------------------------------------------------------------
+
+# Auto-reload support for uvicorn during local API development
+watchfiles==1.0.3
+
+# Better stack traces and REPL during debugging
+ipython==8.30.0
+rich==13.9.4
+
+# Environment variable loading for local (non-Docker) development
+python-dotenv==1.0.1
+
+
+# -----------------------------------------------------------------------------
+# Pre-commit hooks
+# -----------------------------------------------------------------------------
+pre-commit==4.0.1

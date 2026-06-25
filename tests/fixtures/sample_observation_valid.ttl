@@ -1,0 +1,38 @@
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix dwc: <http://rs.tdwg.org/dwc/terms/> .
+@prefix geo: <http://www.opengis.net/ont/geosparql#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix eco: <http://purl.obolibrary.org/obo/ECO_> .
+@prefix ex: <http://Epigraph.org/data/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:obs_test0000001a
+    a sosa:Observation ;
+    sosa:madeBySensor ex:sensor_test_cam_corridor_04 ;
+    sosa:resultTime "2026-06-13T14:15:00+00:00"^^xsd:dateTime ;
+    sosa:observedProperty <http://purl.obolibrary.org/obo/MCAB_0000104> ;
+    dwc:scientificName "Sus scrofa"^^xsd:string ;
+    prov:wasAttributedTo ex:model_yolov11x_sus_scrofa_v2 ;
+    ex:confidenceScore "0.942"^^xsd:float ;
+    ex:sourceType "AI_INFERENCE"^^xsd:string ;
+    geo:hasGeometry ex:geo_test0000002b ;
+    ex:hasKeypoint ex:kp_test0000001a_0 ;
+    eco:hasEvidenceCode eco:ECO_0008025 .
+
+ex:sensor_test_cam_corridor_04
+    a sosa:Sensor .
+
+ex:model_yolov11x_sus_scrofa_v2
+    a prov:SoftwareAgent .
+
+ex:geo_test0000002b
+    a geo:Geometry ;
+    geo:asWKT "POINT(34.6821 -2.1543)"^^geo:wktLiteral .
+
+ex:kp_test0000001a_0
+    a ex:Keypoint ;
+    ex:keypointName "snout"^^xsd:string ;
+    ex:anatomyTerm <http://purl.obolibrary.org/obo/UBERON_0002166> ;
+    ex:pixelX "312.4"^^xsd:float ;
+    ex:pixelY "508.1"^^xsd:float ;
+    ex:keypointLikelihood "0.97"^^xsd:float .

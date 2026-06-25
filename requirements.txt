@@ -1,0 +1,82 @@
+# =============================================================================
+# Epigraph — Production Dependencies
+#
+# Install with:
+#   pip install -r requirements.txt --break-system-packages
+#
+# These are the runtime dependencies shared across all Epigraph services:
+# the FastAPI gateway, Celery workers, and Streamlit dashboard. The Docker
+# images for each service install this same file (see Dockerfile).
+#
+# Version pins use compatible-release (~=) specifiers where API stability
+# across patch versions is expected, and exact pins (==) for libraries with
+# a history of breaking changes between minor versions.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# API Gateway (FastAPI)
+# -----------------------------------------------------------------------------
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+python-multipart==0.0.20
+
+
+# -----------------------------------------------------------------------------
+# Async Task Queue (Celery + Redis)
+# -----------------------------------------------------------------------------
+celery==5.4.0
+redis==5.2.1
+
+
+# -----------------------------------------------------------------------------
+# Semantic Web / RDF / SHACL
+# -----------------------------------------------------------------------------
+rdflib==7.1.1
+pyshacl==0.29.0
+
+
+# -----------------------------------------------------------------------------
+# Fuzzy String Matching (ontology resolution)
+# -----------------------------------------------------------------------------
+rapidfuzz==3.10.1
+
+
+# -----------------------------------------------------------------------------
+# Graph Database
+# -----------------------------------------------------------------------------
+neo4j==5.27.0
+
+
+# -----------------------------------------------------------------------------
+# HTTP Client (EarthRanger, Gundi, external API calls)
+# -----------------------------------------------------------------------------
+httpx==0.28.1
+
+
+# -----------------------------------------------------------------------------
+# Data Science / Geospatial (Ecoscope integration, exporters, parsers)
+# -----------------------------------------------------------------------------
+pandas==2.2.3
+geopandas==1.0.1
+shapely==2.0.6
+tables==3.10.1
+# Ecoscope is the wildlife movement analysis library. It pulls in
+# movingpandas, pyproj, and several other geospatial dependencies.
+# Pinned loosely since Ecoscope releases frequently; test before upgrading.
+ecoscope>=2.0.0,<3.0.0
+
+
+# -----------------------------------------------------------------------------
+# Dashboard (Streamlit)
+# -----------------------------------------------------------------------------
+streamlit==1.41.1
+streamlit-folium==0.23.1
+folium==0.19.4
+
+
+# -----------------------------------------------------------------------------
+# Standard library backports / utilities used across multiple modules
+# -----------------------------------------------------------------------------
+# (none currently required — Python 3.11+ stdlib covers all remaining needs)

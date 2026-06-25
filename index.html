@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Epigraph — Semantic Infrastructure for Wildlife Behavioral Data</title>
+<meta name="description" content="Epigraph converts camera-trap computer vision output into ontology-grounded, peer-reviewable knowledge graph records.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --paper:        #F7F5EF;
+    --paper-dim:    #EFEBE0;
+    --ink:          #1B1F1C;
+    --ink-soft:     #3A3F3B;
+    --sage:         #6B7B6E;
+    --forest:       #3D5A40;
+    --forest-deep:  #2A3F2D;
+    --bark:         #8B6F47;
+    --rust:         #C44536;
+    --line:         #D9D3C2;
+    --line-strong:  #BFB89F;
+
+    --serif: "Source Serif 4", Georgia, serif;
+    --sans:  "Inter", -apple-system, sans-serif;
+    --mono:  "JetBrains Mono", "SF Mono", monospace;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; }
+  }
+
+  a{ color:inherit; }
+  ::selection{ background:var(--forest); color:var(--paper); }
+
+  :focus-visible{
+    outline:2px solid var(--rust);
+    outline-offset:3px;
+    border-radius:2px;
+  }
+
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 32px;
+  }
+
+  /* ============================= NAV ============================= */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(247,245,239,0.88);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:1180px; margin:0 auto; padding:18px 32px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--serif); font-weight:600; font-size:1.15rem;
+    letter-spacing:-0.01em;
+  }
+  .brand-mark{
+    width:22px; height:22px; flex-shrink:0;
+  }
+  .nav-links{
+    display:flex; gap:32px; list-style:none;
+    font-size:0.92rem; font-weight:500;
+  }
+  .nav-links a{
+    text-decoration:none; color:var(--ink-soft);
+    position:relative; padding-bottom:2px;
+    transition:color 0.15s ease;
+  }
+  .nav-links a:hover{ color:var(--forest); }
+  .nav-links a::after{
+    content:""; position:absolute; left:0; bottom:-3px;
+    width:0; height:1px; background:var(--forest);
+    transition:width 0.2s ease;
+  }
+  .nav-links a:hover::after{ width:100%; }
+  .nav-cta{
+    font-family:var(--mono); font-size:0.78rem; font-weight:500;
+    padding:8px 16px; border:1px solid var(--ink);
+    border-radius:3px; text-decoration:none;
+    transition:background 0.15s ease, color 0.15s ease;
+    white-space:nowrap;
+  }
+  .nav-cta:hover{ background:var(--ink); color:var(--paper); }
+  .nav-mobile-toggle{ display:none; }
+
+  @media (max-width:860px){
+    .nav-links{ display:none; }
+  }
+
+  /* ============================= HERO ============================= */
+  header.hero{
+    position:relative;
+    padding:88px 0 96px;
+    overflow:hidden;
+  }
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1.05fr 0.95fr;
+    gap:64px;
+    align-items:center;
+  }
+  @media (max-width:980px){
+    .hero-grid{ grid-template-columns:1fr; gap:48px; }
+  }
+
+  .eyebrow{
+    font-family:var(--mono); font-size:0.78rem; font-weight:500;
+    letter-spacing:0.06em; text-transform:uppercase;
+    color:var(--bark);
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:22px;
+  }
+  .eyebrow::before{
+    content:""; width:7px; height:7px; border-radius:50%;
+    background:var(--forest); flex-shrink:0;
+    animation:pulse-dot 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse-dot{
+    0%,100%{ opacity:1; transform:scale(1); }
+    50%{ opacity:0.45; transform:scale(0.78); }
+  }
+
+  h1{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:clamp(2.4rem, 4.4vw, 3.7rem);
+    line-height:1.06;
+    letter-spacing:-0.022em;
+    color:var(--ink);
+    margin-bottom:24px;
+  }
+  h1 em{
+    font-style:italic; color:var(--forest); font-weight:500;
+  }
+
+  .hero-sub{
+    font-size:1.13rem; line-height:1.62;
+    color:var(--ink-soft);
+    max-width:46ch;
+    margin-bottom:36px;
+  }
+  .hero-sub strong{ color:var(--ink); font-weight:600; }
+
+  .hero-ctas{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:40px; }
+  .btn{
+    font-family:var(--sans); font-weight:600; font-size:0.95rem;
+    padding:13px 26px; border-radius:4px; text-decoration:none;
+    display:inline-flex; align-items:center; gap:8px;
+    transition:transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .btn-primary{
+    background:var(--forest); color:var(--paper);
+    box-shadow:0 1px 2px rgba(42,63,45,0.15);
+  }
+  .btn-primary:hover{ background:var(--forest-deep); transform:translateY(-1px); box-shadow:0 4px 14px rgba(42,63,45,0.28); }
+  .btn-secondary{
+    background:transparent; color:var(--ink);
+    border:1px solid var(--line-strong);
+  }
+  .btn-secondary:hover{ border-color:var(--ink); background:var(--paper-dim); }
+
+  .hero-meta{
+    display:flex; gap:28px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:0.78rem; color:var(--sage);
+  }
+  .hero-meta span{ display:flex; align-items:center; gap:6px; }
+  .hero-meta b{ color:var(--ink-soft); font-weight:600; }
+
+  /* ---- Triple assembly signature panel ---- */
+  .triple-panel{
+    background:var(--ink);
+    border-radius:8px;
+    padding:26px 24px 22px;
+    box-shadow:0 24px 60px -20px rgba(27,31,28,0.45);
+    position:relative;
+  }
+  .triple-panel::before{
+    content:""; position:absolute; inset:0;
+    border-radius:8px; padding:1px;
+    background:linear-gradient(135deg, rgba(139,111,71,0.5), rgba(61,90,64,0.5));
+    -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude;
+    pointer-events:none;
+  }
+  .triple-titlebar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .titlebar-dots{ display:flex; gap:6px; }
+  .titlebar-dots span{ width:8px; height:8px; border-radius:50%; background:#4A4F4B; }
+  .titlebar-label{
+    font-family:var(--mono); font-size:0.7rem; color:#8A938B;
+    letter-spacing:0.04em;
+  }
+  .triple-body{
+    font-family:var(--mono); font-size:0.86rem; line-height:1.9;
+    min-height:168px;
+  }
+  .triple-line{ white-space:pre; }
+  .tk-subj{ color:#D9C9A3; }
+  .tk-pred{ color:#9FC2A4; }
+  .tk-obj{  color:#E8B197; }
+  .tk-dim{  color:#5C645E; }
+  .triple-cursor{
+    display:inline-block; width:7px; height:1.1em;
+    background:#9FC2A4; vertical-align:text-bottom;
+    animation:blink 1s step-end infinite;
+    margin-left:1px;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .triple-footer{
+    margin-top:18px; padding-top:14px;
+    border-top:1px solid #2C302D;
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--mono); font-size:0.72rem; color:#7A837C;
+  }
+  .triple-footer .evidence-chip{
+    background:rgba(159,194,164,0.12); color:#9FC2A4;
+    border:1px solid rgba(159,194,164,0.25);
+    padding:3px 9px; border-radius:20px;
+    font-weight:500;
+  }
+
+  /* ============================= STRIP ============================= */
+  .trust-strip{
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+    background:var(--paper-dim);
+    padding:22px 0;
+  }
+  .trust-inner{
+    display:flex; flex-wrap:wrap; gap:36px;
+    align-items:center; justify-content:space-between;
+  }
+  .trust-label{
+    font-family:var(--mono); font-size:0.74rem; color:var(--sage);
+    letter-spacing:0.04em; text-transform:uppercase;
+    flex-shrink:0;
+  }
+  .trust-list{
+    display:flex; flex-wrap:wrap; gap:10px 28px;
+    font-family:var(--serif); font-style:italic;
+    color:var(--ink-soft); font-size:0.98rem;
+  }
+
+  /* ============================= SECTION SHELL ============================= */
+  section{ padding:108px 0; }
+  .section-head{ max-width:640px; margin-bottom:56px; }
+  .section-eyebrow{
+    font-family:var(--mono); font-size:0.76rem; font-weight:500;
+    color:var(--bark); letter-spacing:0.06em; text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  h2{
+    font-family:var(--serif); font-weight:600;
+    font-size:clamp(1.8rem, 2.6vw, 2.5rem);
+    letter-spacing:-0.015em; line-height:1.18;
+    margin-bottom:16px;
+  }
+  .section-desc{
+    font-size:1.04rem; color:var(--ink-soft); line-height:1.65;
+    max-width:56ch;
+  }
+
+  /* ============================= PIPELINE ============================= */
+  .pipeline{
+    position:relative;
+  }
+  .pipeline-rail{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:0;
+    position:relative;
+  }
+  .pipeline-rail::before{
+    content:"";
+    position:absolute; top:34px; left:5%; right:5%;
+    height:1px; background:var(--line-strong);
+    z-index:0;
+  }
+  @media (max-width:920px){
+    .pipeline-rail{ grid-template-columns:1fr; gap:28px; }
+    .pipeline-rail::before{ display:none; }
+  }
+  .pipe-step{
+    position:relative; z-index:1;
+    padding-right:18px;
+  }
+  .pipe-num{
+    width:68px; height:68px; border-radius:50%;
+    background:var(--paper); border:1.5px solid var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:0.95rem; font-weight:600;
+    margin-bottom:20px;
+    transition:background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .pipe-step:hover .pipe-num{
+    background:var(--forest); color:var(--paper); border-color:var(--forest);
+  }
+  .pipe-title{
+    font-family:var(--serif); font-weight:600; font-size:1.08rem;
+    margin-bottom:8px;
+  }
+  .pipe-desc{ font-size:0.89rem; color:var(--ink-soft); line-height:1.55; }
+  .pipe-tag{
+    display:inline-block; margin-top:12px;
+    font-family:var(--mono); font-size:0.7rem; color:var(--sage);
+    background:var(--paper-dim); border:1px solid var(--line);
+    padding:3px 8px; border-radius:3px;
+  }
+
+  /* ============================= ONTOLOGY GRID ============================= */
+  .ontology-section{ background:var(--ink); color:var(--paper); }
+  .ontology-section .section-eyebrow{ color:#C99E6F; }
+  .ontology-section h2{ color:var(--paper); }
+  .ontology-section .section-desc{ color:#A8AFA9; }
+
+  .onto-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:1px;
+    background:#2C302D;
+    border:1px solid #2C302D;
+    border-radius:8px;
+    overflow:hidden;
+  }
+  @media (max-width:760px){ .onto-grid{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:480px){ .onto-grid{ grid-template-columns:1fr; } }
+
+  .onto-cell{
+    background:#1F2320;
+    padding:26px 22px;
+    transition:background 0.18s ease;
+  }
+  .onto-cell:hover{ background:#262B27; }
+  .onto-prefix{
+    font-family:var(--mono); font-size:0.82rem; font-weight:600;
+    color:#9FC2A4; margin-bottom:8px;
+  }
+  .onto-name{
+    font-family:var(--serif); font-weight:600; font-size:1rem;
+    color:var(--paper); margin-bottom:6px;
+  }
+  .onto-role{
+    font-size:0.82rem; color:#8A938B; line-height:1.5;
+  }
+
+  /* ============================= EVIDENCE / ARCHITECTURE ============================= */
+  .arch-layout{
+    display:grid;
+    grid-template-columns:0.85fr 1.15fr;
+    gap:64px;
+    align-items:start;
+  }
+  @media (max-width:900px){ .arch-layout{ grid-template-columns:1fr; gap:40px; } }
+
+  .evidence-list{ display:flex; flex-direction:column; gap:0; }
+  .evidence-item{
+    display:flex; gap:16px; align-items:flex-start;
+    padding:18px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .evidence-item:first-child{ padding-top:0; }
+  .ev-code{
+    font-family:var(--mono); font-size:0.76rem; font-weight:600;
+    color:var(--paper); background:var(--forest);
+    padding:4px 9px; border-radius:3px; flex-shrink:0;
+    margin-top:2px; white-space:nowrap;
+  }
+  .ev-code.warn{ background:var(--bark); }
+  .ev-code.human{ background:var(--ink); }
+  .ev-text b{ display:block; font-size:0.95rem; margin-bottom:3px; }
+  .ev-text span{ font-size:0.86rem; color:var(--sage); }
+
+  .arch-diagram{
+    background:var(--paper-dim);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:28px;
+    font-family:var(--mono); font-size:0.8rem; line-height:2;
+    color:var(--ink-soft);
+    overflow-x:auto;
+  }
+  .arch-diagram .arrow{ color:var(--sage); }
+  .arch-diagram .node{ color:var(--ink); font-weight:600; }
+  .arch-diagram .label{ color:var(--bark); }
+
+  /* ============================= STACK GRID ============================= */
+  .stack-grid{
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:22px;
+  }
+  @media (max-width:880px){ .stack-grid{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:520px){ .stack-grid{ grid-template-columns:1fr; } }
+
+  .stack-card{
+    border:1px solid var(--line);
+    border-radius:7px;
+    padding:24px 20px;
+    background:var(--paper);
+    transition:border-color 0.18s ease, transform 0.18s ease;
+  }
+  .stack-card:hover{ border-color:var(--forest); transform:translateY(-3px); }
+  .stack-icon{
+    width:34px; height:34px; margin-bottom:16px;
+    color:var(--forest);
+  }
+  .stack-card h3{
+    font-family:var(--serif); font-weight:600; font-size:1.02rem;
+    margin-bottom:8px;
+  }
+  .stack-card p{ font-size:0.85rem; color:var(--ink-soft); line-height:1.55; }
+
+  /* ============================= CTA BAND ============================= */
+  .cta-band{
+    background:var(--forest-deep);
+    color:var(--paper);
+    border-radius:14px;
+    padding:64px 56px;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:40px;
+    flex-wrap:wrap;
+    position:relative;
+    overflow:hidden;
+  }
+  .cta-band::after{
+    content:""; position:absolute; right:-60px; top:-60px;
+    width:240px; height:240px; border-radius:50%;
+    background:radial-gradient(circle, rgba(159,194,164,0.18), transparent 70%);
+  }
+  .cta-band h2{ color:var(--paper); margin-bottom:10px; max-width:30ch; }
+  .cta-band p{ color:#B7C2B9; max-width:42ch; font-size:1rem; }
+  .cta-band .btn-primary{ background:var(--paper); color:var(--forest-deep); }
+  .cta-band .btn-primary:hover{ background:#fff; }
+
+  /* ============================= FOOTER ============================= */
+  footer{
+    border-top:1px solid var(--line);
+    padding:48px 0 36px;
+  }
+  .footer-grid{
+    display:grid; grid-template-columns:1.4fr repeat(3, 1fr);
+    gap:40px; margin-bottom:40px;
+  }
+  @media (max-width:760px){ .footer-grid{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:480px){ .footer-grid{ grid-template-columns:1fr; } }
+
+  .footer-brand .brand{ margin-bottom:14px; }
+  .footer-brand p{ font-size:0.88rem; color:var(--sage); max-width:32ch; line-height:1.6; }
+  .footer-col h4{
+    font-family:var(--mono); font-size:0.72rem; letter-spacing:0.05em;
+    text-transform:uppercase; color:var(--sage); margin-bottom:14px;
+  }
+  .footer-col ul{ list-style:none; display:flex; flex-direction:column; gap:9px; }
+  .footer-col a{
+    text-decoration:none; font-size:0.88rem; color:var(--ink-soft);
+    transition:color 0.15s ease;
+  }
+  .footer-col a:hover{ color:var(--forest); }
+  .footer-bottom{
+    display:flex; justify-content:space-between; align-items:center;
+    padding-top:24px; border-top:1px solid var(--line);
+    font-family:var(--mono); font-size:0.74rem; color:var(--sage);
+    flex-wrap:wrap; gap:12px;
+  }
+
+  /* ============================= REVEAL ANIM ============================= */
+  .reveal{
+    opacity:0; transform:translateY(18px);
+    transition:opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="#top" class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="2.4" fill="#3D5A40"/>
+        <circle cx="4" cy="6" r="1.8" fill="#8B6F47"/>
+        <circle cx="20" cy="6" r="1.8" fill="#8B6F47"/>
+        <circle cx="4" cy="18" r="1.8" fill="#8B6F47"/>
+        <circle cx="20" cy="18" r="1.8" fill="#8B6F47"/>
+        <path d="M12 12L4 6M12 12L20 6M12 12L4 18M12 12L20 18" stroke="#BFB89F" stroke-width="1"/>
+      </svg>
+      Epigraph
+    </a>
+    <ul class="nav-links">
+      <li><a href="#pipeline">Pipeline</a></li>
+      <li><a href="#ontologies">Ontologies</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#stack">Stack</a></li>
+    </ul>
+    <a class="nav-cta" href="#get-started">git clone →</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Open infrastructure · v1.0.0</p>
+      <h1>Camera‑trap pixels become <em>peer‑reviewable</em> knowledge.</h1>
+      <p class="hero-sub">
+        Epigraph turns raw computer vision output — pose estimates, behavioral
+        syllables, ethogram annotations — into a queryable RDF knowledge graph
+        grounded in <strong>MoonCAB, NBO, ENVO, and Darwin Core</strong>. Every
+        observation carries its evidence tier, model provenance, and confidence —
+        nothing enters the graph without a citation.
+      </p>
+      <div class="hero-ctas">
+        <a href="#get-started" class="btn btn-primary">Read the architecture</a>
+        <a href="#pipeline" class="btn btn-secondary">See the pipeline</a>
+      </div>
+      <div class="hero-meta">
+        <span><b>14</b>&nbsp;ontologies composed</span>
+        <span><b>82</b>&nbsp;files&nbsp;/&nbsp;~19.6k&nbsp;LOC</span>
+        <span><b>MIT</b>&nbsp;licensed</span>
+      </div>
+    </div>
+
+    <div class="triple-panel">
+      <div class="triple-titlebar">
+        <div class="titlebar-dots"><span></span><span></span><span></span></div>
+        <span class="titlebar-label">pipeline_mock.ttl</span>
+      </div>
+      <div class="triple-body" id="triple-output" aria-hidden="true"></div>
+      <div class="triple-footer">
+        <span class="evidence-chip">ECO:0008025</span>
+        <span>computer vision evidence · confidence 0.967</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="trust-strip">
+  <div class="wrap trust-inner">
+    <span class="trust-label">Built on</span>
+    <div class="trust-list">
+      <span>SOSA / SSN</span>
+      <span>Darwin Core</span>
+      <span>Neosemantics</span>
+      <span>SHACL</span>
+      <span>GeoSPARQL</span>
+      <span>OBO Foundry</span>
+      <span>Neo4j GDS</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================= PIPELINE ============================= -->
+<section id="pipeline">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="section-eyebrow">From frame to fact</p>
+      <h2>One enrichment pipeline, five non‑negotiable steps</h2>
+      <p class="section-desc">
+        Every observation — whether it arrives from DeepLabCut, Keypoint‑MoSeq,
+        or a BORIS ethogram export — passes through the same gate before it
+        touches the graph. Nothing is stored without resolution and validation.
+      </p>
+    </div>
+
+    <div class="pipeline-rail">
+      <div class="pipe-step reveal">
+        <div class="pipe-num">01</div>
+        <div class="pipe-title">Fuzzy resolution</div>
+        <div class="pipe-desc">Free‑text labels like "head raised" are matched against MoonCAB &amp; NBO via RapidFuzz, threshold ≥80.</div>
+        <span class="pipe-tag">mapping_engine.py</span>
+      </div>
+      <div class="pipe-step reveal">
+        <div class="pipe-num">02</div>
+        <div class="pipe-title">Active learning check</div>
+        <div class="pipe-desc">Keypoint likelihoods below 0.85 flag the frame for human review before it's trusted.</div>
+        <span class="pipe-tag">ECO:0000204</span>
+      </div>
+      <div class="pipe-step reveal">
+        <div class="pipe-num">03</div>
+        <div class="pipe-title">Graph construction</div>
+        <div class="pipe-desc">rdflib assembles SOSA observations, GeoSPARQL geometry, and PROV‑O lineage in memory.</div>
+        <span class="pipe-tag">rdf_builder.py</span>
+      </div>
+      <div class="pipe-step reveal">
+        <div class="pipe-num">04</div>
+        <div class="pipe-title">SHACL validation</div>
+        <div class="pipe-desc">Three composable shapes reject malformed URIs, missing taxa, and source‑type mismatches.</div>
+        <span class="pipe-tag">pyshacl</span>
+      </div>
+      <div class="pipe-step reveal">
+        <div class="pipe-num">05</div>
+        <div class="pipe-title">Evidence assignment</div>
+        <div class="pipe-desc">A final ECO code is stamped — only then does the record reach Neo4j via Neosemantics.</div>
+        <span class="pipe-tag">n10s.rdf.import</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= ONTOLOGIES ============================= -->
+<section class="ontology-section" id="ontologies">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="section-eyebrow">Vocabulary, not vibes</p>
+      <h2>Fourteen standards, one coherent graph</h2>
+      <p class="section-desc">
+        Behavior, anatomy, habitat, evidence, and provenance each have an
+        authoritative home. Epigraph composes them rather than inventing
+        a private schema no other system can read.
+      </p>
+    </div>
+
+    <div class="onto-grid">
+      <div class="onto-cell">
+        <div class="onto-prefix">mcab: / nbo:</div>
+        <div class="onto-name">MoonCAB &amp; Neurobehavior Ontology</div>
+        <div class="onto-role">Postural states and cross‑species behavioral process hierarchy.</div>
+      </div>
+      <div class="onto-cell">
+        <div class="onto-prefix">uberon:</div>
+        <div class="onto-name">Cross‑species Anatomy</div>
+        <div class="onto-role">Anchors DeepLabCut keypoint landmarks to real anatomical structures.</div>
+      </div>
+      <div class="onto-cell">
+        <div class="onto-prefix">envo:</div>
+        <div class="onto-name">Environment Ontology</div>
+        <div class="onto-role">Biome and habitat classification injected from spatial coordinates.</div>
+      </div>
+      <div class="onto-cell">
+        <div class="onto-prefix">dwc:</div>
+        <div class="onto-name">Darwin Core</div>
+        <div class="onto-role">The taxonomic backbone every GBIF‑compatible repository expects.</div>
+      </div>
+      <div class="onto-cell">
+        <div class="onto-prefix">eco:</div>
+        <div class="onto-name">Evidence &amp; Conclusion Ontology</div>
+        <div class="onto-role">Separates model inference from human ground truth, formally.</div>
+      </div>
+      <div class="onto-cell">
+        <div class="onto-prefix">prov:</div>
+        <div class="onto-name">PROV‑O</div>
+        <div class="onto-role">Exact model version lineage — reprocess by signature, not guesswork.</div>
+      </div>
+      <div class="onto-cell">
+        <div class="onto-prefix">geo:</div>
+        <div class="onto-name">GeoSPARQL</div>
+        <div class="onto-role">WKT geometry enabling spatial joins against conservation corridors.</div>
+      </div>
+      <div class="onto-cell">
+        <div class="onto-prefix">sosa:</div>
+        <div class="onto-name">Sensor, Observation, Sample</div>
+        <div class="onto-role">The W3C backbone: what observed what, and when.</div>
+      </div>
+      <div class="onto-cell">
+        <div class="onto-prefix">skos:</div>
+        <div class="onto-name">Simple Knowledge Organization</div>
+        <div class="onto-role">Bridges MoSeq syllables to confirmed NBO behavioral concepts.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= ARCHITECTURE ============================= -->
+<section id="architecture">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="section-eyebrow">Defensible by design</p>
+      <h2>Evidence tiers a reviewer can actually trust</h2>
+      <p class="section-desc">
+        Every triple in the graph is tagged with exactly how it was produced.
+        A machine learning hypothesis never blends silently into expert
+        ground truth.
+      </p>
+    </div>
+
+    <div class="arch-layout">
+      <div class="evidence-list reveal">
+        <div class="evidence-item">
+          <span class="ev-code">ECO:0008025</span>
+          <div class="ev-text">
+            <b>Computer vision evidence</b>
+            <span>All keypoints passed the confidence threshold.</span>
+          </div>
+        </div>
+        <div class="evidence-item">
+          <span class="ev-code warn">ECO:0000204</span>
+          <div class="ev-text">
+            <b>ML threshold warning</b>
+            <span>At least one keypoint fell below 0.85 — queued for review.</span>
+          </div>
+        </div>
+        <div class="evidence-item">
+          <span class="ev-code human">ECO:0000218</span>
+          <div class="ev-text">
+            <b>Manual assertion</b>
+            <span>BORIS human‑curated ground truth. Confidence fixed at 1.0.</span>
+          </div>
+        </div>
+        <div class="evidence-item">
+          <span class="ev-code" style="background:var(--sage);">ECO:0000322</span>
+          <div class="ev-text">
+            <b>Computational model evidence</b>
+            <span>GDS link‑prediction output — never written as an observed property.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-diagram reveal">
+<span class="node">FastAPI Gateway</span>  <span class="label">auth + schema only</span>
+       <span class="arrow">│</span>  202 Accepted
+       <span class="arrow">▼</span>
+<span class="node">Redis Queue</span>     <span class="label">observations / exports / sync</span>
+       <span class="arrow">│</span>
+       <span class="arrow">▼</span>
+<span class="node">Celery Worker</span>   <span class="label">5‑step enrichment pipeline</span>
+       <span class="arrow">│</span>
+   <span class="arrow">┌───┴───┐</span>
+   <span class="arrow">▼</span>       <span class="arrow">▼</span>
+<span class="node">Neo4j</span>      <span class="node">EarthRanger</span>
+<span class="label">(n10s)</span>     <span class="label">via Gundi</span>
+   <span class="arrow">│</span>
+   <span class="arrow">▼</span>
+<span class="node">Ecoscope · GBIF · LILA.science</span>
+              </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= STACK ============================= -->
+<section id="stack">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="section-eyebrow">What's inside</p>
+      <h2>Eighty‑two files, one coherent system</h2>
+      <p class="section-desc">
+        A FastAPI gateway, Celery enrichment pipeline, Neo4j graph store, and
+        a Streamlit dashboard — wired together with nothing left as an
+        exercise for the deployer.
+      </p>
+    </div>
+
+    <div class="stack-grid">
+      <div class="stack-card reveal">
+        <svg class="stack-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>
+        <h3>Ingestion API</h3>
+        <p>Pydantic‑validated FastAPI gateway. Single and batch endpoints, API‑key auth, structural validation only.</p>
+      </div>
+      <div class="stack-card reveal">
+        <svg class="stack-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M8 7l3.2 9.5M16 7l-3.2 9.5M8.4 6h7.2"/></svg>
+        <h3>Semantic engine</h3>
+        <p>RapidFuzz resolution, rdflib graph construction, PySHACL validation — the intellectual core.</p>
+      </div>
+      <div class="stack-card reveal">
+        <svg class="stack-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <h3>Source parsers</h3>
+        <p>DeepLabCut, Keypoint‑MoSeq, BORIS, and Camtrap DP — every common field format, normalized.</p>
+      </div>
+      <div class="stack-card reveal">
+        <svg class="stack-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 17l5-5 4 4 9-9"/><path d="M14 7h7v7"/></svg>
+        <h3>Analytics dashboard</h3>
+        <p>Streamlit + Folium + Ecoscope. Live map, syllable distribution, active‑learning review queue.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= CTA ============================= -->
+<section id="get-started">
+  <div class="wrap">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Stand up the full stack in one command.</h2>
+        <p>Six containers, one <code style="font-family:var(--mono);">docker compose up</code> — gateway, workers, Neo4j, Redis, and dashboard, wired and ready for SA‑FARI‑scale data.</p>
+      </div>
+      <a href="#" class="btn btn-primary">View on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#top" class="brand">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="2.4" fill="#3D5A40"/>
+            <circle cx="4" cy="6" r="1.8" fill="#8B6F47"/>
+            <circle cx="20" cy="6" r="1.8" fill="#8B6F47"/>
+            <circle cx="4" cy="18" r="1.8" fill="#8B6F47"/>
+            <circle cx="20" cy="18" r="1.8" fill="#8B6F47"/>
+            <path d="M12 12L4 6M12 12L20 6M12 12L4 18M12 12L20 18" stroke="#BFB89F" stroke-width="1"/>
+          </svg>
+          Epigraph
+        </a>
+        <p>Semantic knowledge graph infrastructure connecting computer vision to the ecological research community.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Project</h4>
+        <ul>
+          <li><a href="#pipeline">Pipeline</a></li>
+          <li><a href="#ontologies">Ontology stack</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Documentation</h4>
+        <ul>
+          <li><a href="#">architecture.md</a></li>
+          <li><a href="#">api_reference.md</a></li>
+          <li><a href="#">data_flow.md</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Reference species</h4>
+        <ul>
+          <li><a href="#"><em>Sus scrofa</em> — SA‑FARI</a></li>
+          <li><a href="#">Wildlife Insights</a></li>
+          <li><a href="#">LILA.science</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Epigraph Project · MIT License</span>
+      <span>Built on SOSA · Darwin Core · MoonCAB · NBO · ENVO · ECO · PROV‑O</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // ---- Triple type-on animation ----
+  var lines = [
+    [["ex:obs_f38a7c29019b ", "tk-subj"], ["a ", "tk-dim"], ["sosa:Observation", "tk-pred"], [" ;", "tk-dim"]],
+    [["    sosa:madeBySensor ", "tk-pred"], ["ex:camera_trap_042", "tk-obj"], [" ;", "tk-dim"]],
+    [["    sosa:resultTime ", "tk-pred"], ["\"2026-06-13T14:15:00Z\"", "tk-obj"], ["^^xsd:dateTime ;", "tk-dim"]],
+    [["    dwc:scientificName ", "tk-pred"], ["\"Canis lupus\"", "tk-obj"], [" ;", "tk-dim"]],
+    [["    sosa:observedProperty ", "tk-pred"], ["mcab:0000104", "tk-obj"], [" ;", "tk-dim"]],
+    [["    geo:hasGeometry ", "tk-pred"], ["ex:geo_c4a3182b8f80", "tk-obj"], [" ;", "tk-dim"]],
+    [["    eco:hasEvidenceCode ", "tk-pred"], ["eco:ECO_0008025", "tk-obj"], [" .", "tk-dim"]]
+  ];
+
+  var output = document.getElementById('triple-output');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function renderStatic(){
+    output.innerHTML = lines.map(function(line){
+      return '<div class="triple-line">' + line.map(function(tok){
+        return '<span class="' + tok[1] + '">' + tok[0] + '</span>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+
+  if (reduced || !output) { renderStatic(); return; }
+
+  var lineIdx = 0, tokIdx = 0, charIdx = 0;
+  var charSpeed = 14, lineDelay = 90;
+
+  function step(){
+    if (lineIdx >= lines.length){
+      var cursor = document.createElement('span');
+      cursor.className = 'triple-cursor';
+      output.lastElementChild && output.lastElementChild.appendChild(cursor);
+      setTimeout(function(){
+        output.innerHTML = '';
+        lineIdx = 0; tokIdx = 0; charIdx = 0;
+        step();
+      }, 3200);
+      return;
+    }
+
+    var currentLine = lines[lineIdx];
+    var lineEl = output.children[lineIdx];
+    if (!lineEl){
+      lineEl = document.createElement('div');
+      lineEl.className = 'triple-line';
+      output.appendChild(lineEl);
+    }
+
+    if (tokIdx >= currentLine.length){
+      lineIdx++; tokIdx = 0; charIdx = 0;
+      setTimeout(step, lineDelay);
+      return;
+    }
+
+    var tok = currentLine[tokIdx];
+    var text = tok[0], cls = tok[1];
+
+    var spanEl = lineEl.children[tokIdx];
+    if (!spanEl){
+      spanEl = document.createElement('span');
+      spanEl.className = cls;
+      lineEl.appendChild(spanEl);
+    }
+
+    if (charIdx <= text.length){
+      spanEl.textContent = text.slice(0, charIdx);
+      charIdx++;
+      setTimeout(step, charSpeed);
+    } else {
+      tokIdx++; charIdx = 0;
+      setTimeout(step, charSpeed);
+    }
+  }
+
+  step();
+
+  // ---- Reveal-on-scroll ----
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting){
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  }
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,112 @@
+{
+  "_description": "Sample IngestContract-compatible payloads used across unit and integration tests. Each top-level key is an independent test fixture payload.",
+
+  "ai_inference_full_pose": {
+    "sensor_id": "test_cam_corridor_04",
+    "timestamp": "2026-06-13T14:15:00Z",
+    "taxon": "Sus scrofa",
+    "coordinates": [-2.1543, 34.6821],
+    "behavior_label": "head raised alert",
+    "confidence": 0.942,
+    "model_name": "yolov11x_sus_scrofa_v2",
+    "source_type": "AI_INFERENCE",
+    "keypoints": [
+      {"name": "snout", "coords": [312.4, 508.1], "likelihood": 0.97},
+      {"name": "tail_base", "coords": [198.2, 442.6], "likelihood": 0.91},
+      {"name": "left_ear", "coords": [285.0, 390.5], "likelihood": 0.78}
+    ],
+    "moseq_syllable_id": 12,
+    "moseq_duration_frames": 18
+  },
+
+  "ai_inference_clean_pose": {
+    "sensor_id": "test_cam_corridor_04",
+    "timestamp": "2026-06-13T14:20:00Z",
+    "taxon": "Sus scrofa",
+    "coordinates": [-2.1543, 34.6821],
+    "behavior_label": "rooting",
+    "confidence": 0.951,
+    "model_name": "yolov11x_sus_scrofa_v2",
+    "source_type": "AI_INFERENCE",
+    "keypoints": [
+      {"name": "snout", "coords": [300.1, 500.0], "likelihood": 0.96},
+      {"name": "tail_base", "coords": [190.0, 440.0], "likelihood": 0.93}
+    ],
+    "moseq_syllable_id": 7,
+    "moseq_duration_frames": 9
+  },
+
+  "ai_inference_minimal": {
+    "sensor_id": "test_cam_perimeter_07",
+    "timestamp": "2026-06-13T09:32:00Z",
+    "taxon": "Sus scrofa",
+    "coordinates": [-2.2010, 34.7105],
+    "confidence": 0.88,
+    "model_name": "megadetector_v5",
+    "source_type": "AI_INFERENCE"
+  },
+
+  "boris_human_curation": {
+    "sensor_id": "test_sa_fari_cam_trap_04",
+    "timestamp": "2026-06-13T12:04:23Z",
+    "taxon": "Sus scrofa",
+    "coordinates": [-2.1543, 34.6821],
+    "behavior_label": "foraging",
+    "confidence": 1.0,
+    "model_name": "human_boris_ethogram_export",
+    "source_type": "BORIS_HUMAN_CURATION"
+  },
+
+  "invalid_missing_sensor_id": {
+    "timestamp": "2026-06-13T09:32:00Z",
+    "taxon": "Sus scrofa",
+    "coordinates": [-2.2010, 34.7105],
+    "confidence": 0.88,
+    "model_name": "megadetector_v5",
+    "source_type": "AI_INFERENCE"
+  },
+
+  "invalid_bad_source_type": {
+    "sensor_id": "test_cam_01",
+    "timestamp": "2026-06-13T09:32:00Z",
+    "taxon": "Sus scrofa",
+    "coordinates": [-2.2010, 34.7105],
+    "confidence": 0.88,
+    "model_name": "megadetector_v5",
+    "source_type": "NOT_A_VALID_SOURCE_TYPE"
+  },
+
+  "invalid_out_of_range_latitude": {
+    "sensor_id": "test_cam_01",
+    "timestamp": "2026-06-13T09:32:00Z",
+    "taxon": "Sus scrofa",
+    "coordinates": [95.0, 34.7105],
+    "confidence": 0.88,
+    "model_name": "megadetector_v5",
+    "source_type": "AI_INFERENCE"
+  },
+
+  "invalid_moseq_id_without_duration": {
+    "sensor_id": "test_cam_01",
+    "timestamp": "2026-06-13T09:32:00Z",
+    "taxon": "Sus scrofa",
+    "coordinates": [-2.2010, 34.7105],
+    "confidence": 0.88,
+    "model_name": "megadetector_v5",
+    "source_type": "AI_INFERENCE",
+    "moseq_syllable_id": 12
+  },
+
+  "invalid_boris_with_keypoints": {
+    "sensor_id": "test_cam_01",
+    "timestamp": "2026-06-13T09:32:00Z",
+    "taxon": "Sus scrofa",
+    "coordinates": [-2.2010, 34.7105],
+    "confidence": 1.0,
+    "model_name": "human_boris_ethogram_export",
+    "source_type": "BORIS_HUMAN_CURATION",
+    "keypoints": [
+      {"name": "snout", "coords": [10.0, 20.0], "likelihood": 0.9}
+    ]
+  }
+}

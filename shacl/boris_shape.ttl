@@ -1,0 +1,106 @@
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix sosa:  <http://www.w3.org/ns/sosa/> .
+@prefix dwc:   <http://rs.tdwg.org/dwc/terms/> .
+@prefix eco:   <http://purl.obolibrary.org/obo/ECO_> .
+@prefix ex:    <http://Epigraph.org/data/> .
+
+# =============================================================================
+# Epigraph — boris_shape.ttl
+#
+# Additional SHACL constraints applied ONLY to observations where
+# ex:sourceType = "BORIS_HUMAN_CURATION".
+#
+# IMPORTANT — timing of validation:
+#   This shape is applied via SHACLValidator.validate_final(), which runs
+#   AFTER RDFBuilder.add_evidence_code() has appended the eco:hasEvidenceCode
+#   triple. The evidence code triple is NOT present during the initial
+#   validate() call (which runs before evidence code assignment) so the
+#   ECO:0000218 check here would fail if run on the intermediate graph.
+#   The SHACLValidator applies this shape only in the final validation pass.
+#
+# Constraints:
+#
+#   1. eco:hasEvidenceCode must be exactly ECO:0000218 (manual assertion
+#      evidence). This is the core peer-review requirement that formally
+#      distinguishes human-curated ground truth from model output in the
+#      published graph. Any other evidence code on a BORIS record indicates
+#      a pipeline configuration error.
+#
+#   2. sosa:observedProperty — if present, must be an OBO Foundry IRI from
+#      MoonCAB or NBO. BORIS annotations name behaviors in plain text
+#      (e.g., "rooting", "alert") — the mapping engine resolves these to
+#      URIs before graph construction. A plain string in this field means
+#      the resolver failed.
+#
+#   3. ex:confidenceScore must equal exactly 1.0 for BORIS records.
+#      Human ground truth is certainty. A BORIS record with confidence < 1.0
+#      indicates the BORIS CSV parser used a wrong source_type mapping.
+#
+#   4. ex:requiresActiveLearningReview must NOT be present.
+#      Active learning flagging is only meaningful for AI model outputs.
+#      A BORIS record with this flag indicates a parser that mixed
+#      source types.
+#
+# Applied by: SHACLValidator.validate_final() for BORIS_HUMAN_CURATION records.
+# =============================================================================
+
+ex:BORISObservationShape
+    a sh:NodeShape ;
+    sh:targetClass sosa:Observation ;
+    sh:name "BORISObservationShape" ;
+    sh:description "Constraints specific to BORIS human curation ethogram records." ;
+
+    # -------------------------------------------------------------------------
+    # 1. Evidence code — must be exactly ECO:0000218 (manual assertion)
+    # -------------------------------------------------------------------------
+    sh:property [
+        sh:path eco:hasEvidenceCode ;
+        sh:name "hasEvidenceCode" ;
+        sh:description "ECO evidence code for this observation." ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:hasValue <http://purl.obolibrary.org/obo/ECO_0000218> ;
+        sh:message "CRITICAL: BORIS_HUMAN_CURATION observations must carry eco:hasEvidenceCode = ECO:0000218 (manual assertion evidence). Any other evidence code indicates a pipeline source_type misconfiguration. Check that the boris_parser.py is setting source_type='BORIS_HUMAN_CURATION' correctly." ;
+    ] ;
+
+    # -------------------------------------------------------------------------
+    # 2. Behavioral property URI — if present must be valid OBO Foundry IRI
+    # -------------------------------------------------------------------------
+    sh:property [
+        sh:path sosa:observedProperty ;
+        sh:name "observedProperty" ;
+        sh:description "Behavioral concept URI resolved from the BORIS behavior label." ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:pattern "^http://purl\\.obolibrary\\.org/obo/(MCAB_|NBO_)\\d+$" ;
+        sh:flags "i" ;
+        sh:message "CRITICAL: sosa:observedProperty on a BORIS record must be a fully qualified OBO Foundry IRI from MoonCAB (MCAB_) or NBO (NBO_). A literal string means the mapping engine failed to resolve the BORIS behavior label. Check ontology/mappings/behavior_map.json for the BORIS label." ;
+    ] ;
+
+    # -------------------------------------------------------------------------
+    # 3. Confidence score must be 1.0 (ground truth)
+    # -------------------------------------------------------------------------
+    sh:property [
+        sh:path ex:confidenceScore ;
+        sh:name "confidenceScore" ;
+        sh:description "Confidence score for BORIS records must be exactly 1.0." ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:float ;
+        sh:hasValue "1.0"^^xsd:float ;
+        sh:message "BORIS_HUMAN_CURATION records must carry ex:confidenceScore = 1.0 (human ground truth). A lower confidence score indicates the BORIS parser set the wrong source_type or confidence value." ;
+    ] ;
+
+    # -------------------------------------------------------------------------
+    # 4. Active learning flag must NOT be present
+    # -------------------------------------------------------------------------
+    sh:property [
+        sh:path ex:requiresActiveLearningReview ;
+        sh:name "requiresActiveLearningReview" ;
+        sh:description "Active learning flag must not appear on BORIS records." ;
+        sh:maxCount 0 ;
+        sh:message "BORIS_HUMAN_CURATION records must not carry ex:requiresActiveLearningReview. Active learning flagging is only applicable to AI_INFERENCE records with low-confidence keypoints. Check the RDF builder's evidence assignment logic." ;
+    ] .

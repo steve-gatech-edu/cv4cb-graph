@@ -1,0 +1,307 @@
+# =============================================================================
+# Epigraph — Docker Compose Stack
+#
+# Services:
+#   api_gateway     FastAPI ingestion endpoint (uvicorn)
+#   celery_worker   Async semantic enrichment and graph ingestion workers
+#   celery_beat     Periodic task scheduler (optional maintenance jobs)
+#   redis_broker    In-memory message broker and Celery result backend
+#   neo4j_graph     Graph database with APOC and Neosemantics (n10s) plugins
+#   dashboard       Streamlit visualization and analytics front-end
+#
+# Usage:
+#   docker compose up --build               Full stack
+#   docker compose up api_gateway neo4j_graph redis_broker   Backend only
+#   docker compose logs -f celery_worker    Follow worker logs
+#
+# Environment:
+#   Copy .env.example to .env and populate before running.
+#   Secrets are never committed to version control.
+# =============================================================================
+
+version: "3.8"
+
+# ---------------------------------------------------------------------------
+# Shared network — all services communicate over this internal bridge.
+# No service port is exposed to the host unless explicitly declared below.
+# ---------------------------------------------------------------------------
+networks:
+  Epigraph_net:
+    driver: bridge
+
+# ---------------------------------------------------------------------------
+# Named volumes — persist Neo4j data and logs across container restarts.
+# Redis is intentionally not persisted; the queue is ephemeral by design.
+# ---------------------------------------------------------------------------
+volumes:
+  neo4j_data:
+  neo4j_logs:
+  neo4j_import:
+  neo4j_plugins:
+
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # FastAPI Gateway
+  # Receives observation payloads, validates schema, enqueues Celery tasks.
+  # Returns HTTP 202 immediately; all enrichment happens asynchronously.
+  # ---------------------------------------------------------------------------
+  api_gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: Epigraph_api
+    command: >
+      uvicorn api.main:app
+      --host 0.0.0.0
+      --port 8000
+      --workers 2
+      --log-level info
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONPATH=/app
+      - Epigraph_API_KEY=${Epigraph_API_KEY}
+      - REDIS_URL=redis://redis_broker:6379/0
+      - NEO4J_URI=bolt://neo4j_graph:7687
+      - NEO4J_USER=${NEO4J_USER:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD}
+      - EARTHRANGER_EVENTS_URL=${EARTHRANGER_EVENTS_URL}
+      - EARTHRANGER_AUTH_TOKEN=${EARTHRANGER_AUTH_TOKEN}
+      - GUNDI_ENDPOINT=${GUNDI_ENDPOINT}
+      - GUNDI_API_KEY=${GUNDI_API_KEY}
+      - KEYPOINT_CONFIDENCE_THRESHOLD=${KEYPOINT_CONFIDENCE_THRESHOLD:-0.85}
+    depends_on:
+      redis_broker:
+        condition: service_healthy
+      neo4j_graph:
+        condition: service_healthy
+    networks:
+      - Epigraph_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  # Celery Worker Pool
+  # Consumes observation tasks from Redis, runs the full enrichment pipeline:
+  #   fuzzy behavior resolution → RDF build → SHACL validation →
+  #   Neo4j ingestion → EarthRanger sync
+  #
+  # Concurrency is set to 4. Increase for high-volume deployments.
+  # Worker autoscaling is handled at the orchestration layer (ECS / K8s).
+  # ---------------------------------------------------------------------------
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: Epigraph_worker
+    command: >
+      celery -A workers.celery_app worker
+      --loglevel=info
+      --concurrency=4
+      --queues=observations,exports,sync
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONPATH=/app
+      - REDIS_URL=redis://redis_broker:6379/0
+      - NEO4J_URI=bolt://neo4j_graph:7687
+      - NEO4J_USER=${NEO4J_USER:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD}
+      - EARTHRANGER_EVENTS_URL=${EARTHRANGER_EVENTS_URL}
+      - EARTHRANGER_AUTH_TOKEN=${EARTHRANGER_AUTH_TOKEN}
+      - GUNDI_ENDPOINT=${GUNDI_ENDPOINT}
+      - GUNDI_API_KEY=${GUNDI_API_KEY}
+      - KEYPOINT_CONFIDENCE_THRESHOLD=${KEYPOINT_CONFIDENCE_THRESHOLD:-0.85}
+    depends_on:
+      redis_broker:
+        condition: service_healthy
+      neo4j_graph:
+        condition: service_healthy
+    networks:
+      - Epigraph_net
+    restart: unless-stopped
+    # Workers do not expose ports. Monitor via Flower (see optional services).
+
+  # ---------------------------------------------------------------------------
+  # Celery Beat Scheduler
+  # Runs periodic maintenance tasks: manifest generation, GPS scrubbing,
+  # syllable clustering jobs, and export pipeline triggers.
+  # Only one Beat instance should run per deployment.
+  # ---------------------------------------------------------------------------
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: Epigraph_beat
+    command: >
+      celery -A workers.celery_app beat
+      --loglevel=info
+      --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONPATH=/app
+      - REDIS_URL=redis://redis_broker:6379/0
+    depends_on:
+      redis_broker:
+        condition: service_healthy
+    networks:
+      - Epigraph_net
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Redis Broker
+  # In-memory message queue for Celery tasks and result backend.
+  # Not persisted — queue state is intentionally ephemeral.
+  # maxmemory policy evicts oldest entries under memory pressure.
+  # ---------------------------------------------------------------------------
+  redis_broker:
+    image: redis:7-alpine
+    container_name: Epigraph_redis
+    command: >
+      redis-server
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
+    ports:
+      - "6379:6379"
+    networks:
+      - Epigraph_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # Neo4j Graph Database
+  # Stores enriched RDF triples via Neosemantics (n10s).
+  # APOC provides utility procedures for graph manipulation and clustering.
+  #
+  # Plugins are downloaded automatically on first startup via the
+  # NEO4J_PLUGINS environment variable. This requires internet access
+  # on first run; subsequent starts use the cached plugin volume.
+  #
+  # Default credentials: neo4j / password (override via .env in production).
+  #
+  # Memory settings below are conservative baselines. Tune
+  # NEO4J_server_memory_heap_initial__size and page cache to available RAM.
+  # For production graph workloads, 16–32 GB heap is recommended.
+  # ---------------------------------------------------------------------------
+  neo4j_graph:
+    image: neo4j:5.12-enterprise
+    container_name: Epigraph_neo4j
+    ports:
+      - "7474:7474"   # HTTP Browser UI
+      - "7687:7687"   # Bolt protocol (drivers and n10s inline import)
+    environment:
+      - NEO4J_AUTH=${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-password}
+      - NEO4J_PLUGINS=["apoc", "neosemantics"]
+      - NEO4J_ACCEPT_LICENSE_AGREEMENT=yes
+      # Memory configuration — adjust to available host RAM
+      - NEO4J_server_memory_heap_initial__size=1g
+      - NEO4J_server_memory_heap_max__size=4g
+      - NEO4J_server_memory_pagecache_size=2g
+      # Allow n10s inline RDF import procedure
+      - NEO4J_dbms_security_procedures_unrestricted=apoc.*,n10s.*
+      - NEO4J_dbms_security_procedures_allowlist=apoc.*,n10s.*
+      # APOC configuration
+      - NEO4J_apoc_export_file_enabled=true
+      - NEO4J_apoc_import_file_enabled=true
+      - NEO4J_apoc_import_file_use__neo4j__config=true
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+      - neo4j_import:/var/lib/neo4j/import
+      - neo4j_plugins:/plugins
+      # Mount init Cypher script — runs once on first startup
+      - ./infra/neo4j/init_n10s.cypher:/var/lib/neo4j/import/init_n10s.cypher:ro
+    networks:
+      - Epigraph_net
+    restart: unless-stopped
+    healthcheck:
+      test: >
+        ["CMD", "wget", "--no-verbose", "--tries=1",
+         "--spider", "http://localhost:7474"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
+
+  # ---------------------------------------------------------------------------
+  # Streamlit Dashboard
+  # Interactive map and behavioral analytics front-end.
+  # Reads directly from Neo4j via Cypher queries cached in st.cache_data.
+  # Renders Folium maps, MoSeq syllable charts, and Ecoscope trajectory lines.
+  # ---------------------------------------------------------------------------
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: Epigraph_dashboard
+    command: >
+      streamlit run dashboard/app.py
+      --server.port=8501
+      --server.address=0.0.0.0
+      --server.headless=true
+      --browser.gatherUsageStats=false
+    ports:
+      - "8501:8501"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONPATH=/app
+      - NEO4J_URI=bolt://neo4j_graph:7687
+      - NEO4J_USER=${NEO4J_USER:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD}
+    depends_on:
+      neo4j_graph:
+        condition: service_healthy
+    networks:
+      - Epigraph_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+
+# =============================================================================
+# Optional: Celery Flower monitoring UI
+#
+# Uncomment to enable a real-time task queue dashboard at http://localhost:5555
+# Do not expose this port publicly without authentication in production.
+#
+#  flower:
+#    build:
+#      context: .
+#      dockerfile: Dockerfile
+#      target: runtime
+#    container_name: Epigraph_flower
+#    command: >
+#      celery -A workers.celery_app flower
+#      --port=5555
+#      --basic_auth=${FLOWER_USER:-admin}:${FLOWER_PASSWORD:-flower}
+#    ports:
+#      - "5555:5555"
+#    environment:
+#      - REDIS_URL=redis://redis_broker:6379/0
+#    depends_on:
+#      - redis_broker
+#    networks:
+#      - Epigraph_net
+#    restart: unless-stopped
+# =============================================================================

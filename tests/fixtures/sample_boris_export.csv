@@ -1,0 +1,8 @@
+Observation id,Observation date,Description,Precision,Time,Media file path,Total media length,FPS,Subject,Behavior,Behavioral category,Modifier,Behavior type,Start (s),Stop (s),Duration (s),Comment
+obs001,2026-06-13,,0.01,12.50,video01.mp4,300,30,Sus_scrofa,rooting,ingestive,,START,12.50,18.20,5.70,
+obs001,2026-06-13,,0.01,18.20,video01.mp4,300,30,Sus_scrofa,rooting,ingestive,,STOP,12.50,18.20,5.70,
+obs001,2026-06-13,,0.01,45.10,video01.mp4,300,30,Sus_scrofa,alert,vigilance,,POINT,45.10,,0,head raised toward corridor
+obs001,2026-06-13,,0.01,67.30,video01.mp4,300,30,Sus_scrofa,foraging,ingestive,,START,67.30,82.00,14.70,
+obs001,2026-06-13,,0.01,82.00,video01.mp4,300,30,Sus_scrofa,foraging,ingestive,,STOP,67.30,82.00,14.70,
+obs001,2026-06-13,,0.01,90.00,video01.mp4,300,30,Canis_lupus,locomotion,,,POINT,90.00,,0,not the target species
+obs001,2026-06-13,,0.01,110.40,video01.mp4,300,30,Sus_scrofa,resting,,,POINT,110.40,,0,
